@@ -1,0 +1,73 @@
+name: Build Web Game to APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Web to APK
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    # 1. Ekstrak file web kamu
+    - name: Extract Web Project
+      run: |
+        unzip Chees.zip -d web-project
+        mv web-project/* .
+        rm -rf web-project Chees.zip
+
+    # 2. Setup Bun (karena kamu pakai bun.lock) dan Node.js
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v1
+      with:
+        bun-version: latest
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    # 3. Install dan Build project Web (Vite)
+    - name: Install Dependencies & Build
+      run: |
+        bun install
+        bun run build
+
+    # 4. Setup JDK 21 dan Android SDK untuk build APK
+    - name: Set up JDK 21
+      uses: actions/setup-java@v4
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
+
+    # 5. Install Capacitor untuk membungkus web jadi Android
+    - name: Setup Capacitor
+      run: |
+        bun add -d @capacitor/cli
+        bun add @capacitor/core @capacitor/android
+        npx cap init "Chees Game" "com.chees.game" --web-dir dist
+        npx cap add android
+        npx cap sync
+
+    # 6. Build APK menggunakan Gradle
+    - name: Build Android APK
+      run: |
+        cd android
+        chmod +x ./gradlew
+        ./gradlew assembleDebug
+
+    # 7. Upload APK
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: Chees-Game-APK
+        path: android/app/build/outputs/apk/debug/*.apk
+        if-no-files-found: error
