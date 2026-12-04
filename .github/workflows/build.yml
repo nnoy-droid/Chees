@@ -21,7 +21,7 @@ jobs:
         mv web-project/* .
         rm -rf web-project Chees.zip
 
-    # 2. Setup Bun (karena kamu pakai bun.lock) dan Node.js
+    # 2. Setup Bun dan Node.js
     - name: Setup Bun
       uses: oven-sh/setup-bun@v1
       with:
@@ -32,23 +32,20 @@ jobs:
       with:
         node-version: '20'
 
-    # 3. Install dan Build project Web (Vite)
+    # 3. Install dan Build project Web
     - name: Install Dependencies & Build
       run: |
         bun install
         bun run build
 
-    # 4. Setup JDK 21 dan Android SDK untuk build APK
+    # 4. Setup JDK 21 (Tanpa setup-android karena sudah bawaan)
     - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
         java-version: '21'
         distribution: 'temurin'
 
-    - name: Setup Android SDK
-      uses: android-actions/setup-android@v3
-
-    # 5. Install Capacitor untuk membungkus web jadi Android
+    # 5. Install Capacitor
     - name: Setup Capacitor
       run: |
         bun add -d @capacitor/cli
